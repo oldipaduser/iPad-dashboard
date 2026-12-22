@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HK Dashboard" />
+  <title>HK Smart Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151a23;
+      --border: #232a36;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3b82f6;
+      --up: #10b981;
+      --down: #ef4444;
+      --today: #2563eb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Helvetica Neue", Arial, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* 頂部跑馬燈：VOO / SMH / 科技股 */
+    .ticker-bar {
+      height: 44px;
+      flex-shrink: 0;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* 主網格 */
+    .grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr 1.25fr;
+      grid-template-rows: 1fr 1.15fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 時間區塊 */
+    .clock-card {
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .time {
+      font-size: 56px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-str {
+      font-size: 18px;
+      color: #c9d1d9;
+      margin-top: 10px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--up);
+      margin-right: 6px;
+    }
+
+    /* 天氣區塊 */
+    .weather-main {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 4px;
+    }
+    .weather-icon {
+      font-size: 48px;
+    }
+    .temp {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .weather-desc {
+      font-size: 15px;
+      color: #c9d1d9;
+      margin-top: 6px;
+    }
+    .weather-sub {
+      display: flex;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* 月曆區塊 */
+    .calendar-card {
+      grid-row: 1 / 3;
+      grid-column: 3 / 4;
+    }
+    .cal-header {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+      flex: 1;
+      align-content: start;
+    }
+    .cal-day-name {
+      font-size: 12px;
+      color: var(--muted);
+      padding-bottom: 6px;
+      font-weight: 600;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      font-size: 15px;
+      color: #c9d1d9;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .cal-day.empty {
+      background: transparent;
+    }
+    .cal-day.today {
+      background: var(--today);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.5);
+    }
+    .cal-day.weekend {
+      color: #f87171;
+    }
+
+    /* 科技股異動區塊 */
+    .stocks-card {
+      grid-column: 1 / 2;
+      grid-row: 2 / 3;
+      padding: 12px;
+    }
+    .tv-container {
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+
+    /* 新聞區塊 */
+    .news-card {
+      grid-column: 2 / 3;
+      grid-row: 2 / 3;
+    }
+    .news-sources {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .news-btn {
+      background: #1f2733;
+      border: 1px solid var(--border);
+      color: #c9d1d9;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .news-btn:active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .news-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .news-item {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      font-size: 13px;
+      line-height: 1.35;
+      color: var(--text);
+      text-decoration: none;
+      display: block;
+    }
+    .news-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* iPad 直向自動調整 */
+    @media (orientation: portrait) {
+      body {
+        overflow-y: auto;
+        height: auto;
+      }
+      .grid {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto auto auto;
+      }
+      .calendar-card {
+        grid-row: 3 / 4;
+        grid-column: 1 / 3;
+      }
+      .stocks-card {
+        grid-column: 1 / 2;
+        grid-row: 2 / 3;
+        height: 320px;
+      }
+      .news-card {
+        grid-column: 2 / 3;
+        grid-row: 2 / 3;
+        height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部行情跑馬燈 -->
+  <div class="ticker-bar">
+    <div class="tradingview-widget-container">
+      <div class="tradingview-widget-container__widget"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+      {
+        "symbols": [
+          { "proName": "AMEX:VOO", "title": "VOO" },
+          { "proName": "NASDAQ:SMH", "title": "SMH" },
+          { "proName": "NASDAQ:NVDA", "title": "NVDA" },
+          { "proName": "NASDAQ:AAPL", "title": "AAPL" },
+          { "proName": "NASDAQ:MSFT", "title": "MSFT" },
+          { "proName": "NASDAQ:AMD", "title": "AMD" },
+          { "proName": "NASDAQ:TSLA", "title": "TSLA" },
+          { "proName": "FOREXCOM:HK50", "title": "HSI 恒指" }
+        ],
+        "showSymbolLogo": false,
+        "isTransparent": true,
+        "displayMode": "adaptive",
+        "colorTheme": "dark",
+        "locale": "zh_TW"
+      }
+      </script>
+    </div>
+  </div>
+
+  <!-- 主畫面 -->
+  <div class="grid">
+
+    <!-- 1. 即時時間 -->
+    <div class="card clock-card">
+      <div class="card-title" style="width:100%;">
+        <span><i class="status-dot"></i>香港時間</span>
+        <span id="update-hint">即時</span>
+      </div>
+      <div class="time" id="clock">--:--:--</div>
+      <div class="date-str" id="date-str">載入中...</div>
+    </div>
+
+    <!-- 2. 天氣 (Open-Meteo 香港) -->
+    <div class="card">
+      <div class="card-title">
+        <span>香港天氣</span>
+        <span>美孚 / 九龍</span>
+      </div>
+      <div class="weather-main">
+        <div class="weather-icon" id="w-icon">⛅</div>
+        <div>
+          <div class="temp" id="w-temp">--°C</div>
+          <div class="weather-desc" id="w-desc">載入天氣中...</div>
+        </div>
+      </div>
+      <div class="weather-sub">
+        <span id="w-hl">最高 --° / 最低 --°</span>
+        <span id="w-hum">濕度 --%</span>
+      </div>
+    </div>
+
+    <!-- 3. 月曆 -->
+    <div class="card calendar-card">
+      <div class="card-title">
+        <span>月曆</span>
+        <span id="cal-year">2026</span>
+      </div>
+      <div class="cal-header" id="cal-month">12月</div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+
+    <!-- 4. 今日大升大跌科技股 (TradingView Market Movers) -->
+    <div class="card stocks-card">
+      <div class="card-title">
+        <span>美股異動 (大升 / 大跌)</span>
+        <span>即時</span>
+      </div>
+      <div class="tv-container">
+        <div class="tradingview-widget-container" style="height:100%;width:100%;">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-hotlists.js" async>
+          {
+            "colorTheme": "dark",
+            "dateRange": "1D",
+            "exchange": "US",
+            "showChart": false,
+            "locale": "zh_TW",
+            "largeChartUrl": "",
+            "isTransparent": true,
+            "showSymbolLogo": false,
+            "showFloatingTooltip": false,
+            "width": "100%",
+            "height": "100%"
+          }
+          </script>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 今日新聞 (Now / HK01 / TVB / iCable) -->
+    <div class="card news-card">
+      <div class="card-title">
+        <span>今日香港新聞</span>
+        <span id="news-time">自動更新</span>
+      </div>
+      <div class="news-sources">
+        <a class="news-btn" href="https://news.now.com/home/local" target="_blank">Now新聞</a>
+        <a class="news-btn" href="https://www.hk01.com/zone/1/%E6%B8%AF%E8%81%9E" target="_blank">HK01</a>
+        <a class="news-btn" href="https://news.tvb.com/tc/local" target="_blank">TVB新聞</a>
+        <a class="news-btn" href="https://www.i-cable.com/category/%E6%96%B0%E8%81%9E%E8%B3%87%E8%A8%8A/%E6%B8%AF%E8%81%9E/" target="_blank">有線 iCable</a>
+      </div>
+      <div class="news-list" id="news-list">
+        <div class="news-item">正在讀取最新頭條...</div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // 1. 時間更新
+    function updateClock() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('clock').textContent =
+        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+      const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      document.getElementById('date-str').textContent =
+        `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${weekdays[now.getDay()]}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // 2. 月曆生成
+    function buildCalendar() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const today = now.getDate();
+
+      document.getElementById('cal-year').textContent = year;
+      document.getElementById('cal-month').textContent = `${month + 1}月`;
+
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+
+      const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+      dayNames.forEach(d => {
+        const el = document.createElement('div');
+        el.className = 'cal-day-name';
+        el.textContent = d;
+        grid.appendChild(el);
+      });
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'cal-day empty';
+        grid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const el = document.createElement('div');
+        const dayOfWeek = new Date(year, month, d).getDay();
+        el.className = 'cal-day';
+        if (dayOfWeek === 0 || dayOfWeek === 6) el.classList.add('weekend');
+        if (d === today) el.classList.add('today');
+        el.textContent = d;
+        grid.appendChild(el);
+      }
+    }
+    buildCalendar();
+
+    // 3. 香港天氣 (Open-Meteo，無需 API Key)
+    const wmoMap = {
+      0: ['☀️', '晴朗'],
+      1: ['🌤️', '大體晴朗'],
+      2: ['⛅', '部分多雲'],
+      3: ['☁️', '多雲'],
+      45: ['🌫️', '有霧'],
+      51: ['🌦️', '毛毛雨'],
+      61: ['🌧️', '小雨'],
+      63: ['🌧️', '中雨'],
+      65: ['⛈️', '大雨'],
+      80: ['🌦️', '驟雨'],
+      95: ['⛈️', '雷暴']
+    };
+
+    async function fetchWeather() {
+      try {
+        // 美孚 / 深水埗座標
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=22.337&longitude=114.140&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FHong_Kong';
+        const res = await fetch(url);
+        const data = await res.json();
+        const code = data.current.weather_code;
+        const [icon, desc] = wmoMap[code] || ['⛅', '多雲'];
+
+        document.getElementById('w-icon').textContent = icon;
+        document.getElementById('w-temp').textContent = `${Math.round(data.current.temperature_2m)}°C`;
+        document.getElementById('w-desc').textContent = desc;
+        document.getElementById('w-hum').textContent = `濕度 ${data.current.relative_humidity_2m}%`;
+        document.getElementById('w-hl').textContent =
+          `最高 ${Math.round(data.daily.temperature_2m_max[0])}° / 最低 ${Math.round(data.daily.temperature_2m_min[0])}°`;
+      } catch (e) {
+        document.getElementById('w-desc').textContent = '天氣載入失敗';
+      }
+    }
+    fetchWeather();
+    setInterval(fetchWeather, 15 * 60 * 1000); // 每 15 分鐘更新
+
+    // 4. 香港即時新聞 (透過 rss2json 讀取 RTHK 本地新聞 RSS，免 CORS)
+    async function fetchNews() {
+      const list = document.getElementById('news-list');
+      try {
+        const rssUrl = encodeURIComponent('https://rthk.hk/rthk/news/rss/c_expressnews_clocal.xml');
+        const res = await fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`);
+        const data = await res.json();
+
+        if (data.status === 'ok' && data.items && data.items.length > 0) {
+          list.innerHTML = '';
+          data.items.slice(0, 8).forEach(item => {
+            const a = document.createElement('a');
+            a.className = 'news-item';
+            a.href = item.link;
+            a.target = '_blank';
+            const timeStr = item.pubDate ? item.pubDate.slice(11, 16) : '';
+            a.innerHTML = `${item.title}<span>即時港聞 · ${timeStr}</span>`;
+            list.appendChild(a);
+          });
+          const now = new Date();
+          document.getElementById('news-time').textContent =
+            `更新於 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        }
+      } catch (e) {
+        list.innerHTML = '<div class="news-item">無法載入即時清單，請直接點上方 Now / HK01 / TVB / 有線 按鈕瀏覽</div>';
+      }
+    }
+    fetchNews();
+    setInterval(fetchNews, 10 * 60 * 1000); // 每 10 分鐘更新
+  </script>
+</body>
+</html>
